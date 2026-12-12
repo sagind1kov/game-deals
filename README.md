@@ -1,0 +1,24 @@
+# Game Deals Watchlist
+SPA for PC players: compare discounts, save games to a watchlist, set a target price.
+
+## Run
+Node 18+: `npm install`, `npm start`. Tests: `npm test`. Lint: `npm run lint`.
+
+## Routes
+`/`, `/deals`, `/deals/:id`, `/watchlist`, `/alert`, `*` (404)
+
+## Libraries and API
+React 18, React Router 6, Vite, Vitest, Testing Library, ESLint. Data: CheapShark API (no key).
+AI assistance: the initial code was generated with Claude (Anthropic).
+
+## Requirements
+F1 components, F2 Deals page, F3 hooks.js, F4 context.jsx, F5 App.jsx, F6 Alert, F7 useFetch + Status,
+F8 useFetch/useLocalStorage, F9 React.lazy, React.memo, useMemo, useCallback, debounce,
+F10 compound Tabs, F11/F12 styles.css and semantic markup.
+
+## Who did what
+Student A: TODO. Student B: TODO.
+
+## Screenshots and live demo
+TODO
+# game-deals
