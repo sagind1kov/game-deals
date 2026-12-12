@@ -1,0 +1,66 @@
+import { render, renderHook, act, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { vi, test, expect, beforeEach } from 'vitest';
+import { AppProvider } from '../context';
+import { useLocalStorage } from '../hooks';
+import { formatPrice, sortDeals } from '../utils';
+import GameCard from '../components/GameCard';
+import Status from '../components/Status';
+import Tabs from '../components/Tabs';
+import Alert from '../pages/Alert';
+import Deals from '../pages/Deals';
+
+const deals = [
+  { dealID: '1', gameID: '1', title: 'Alpha', salePrice: '9', normalPrice: '10', savings: '10', thumb: 'a.jpg' },
+  { dealID: '2', gameID: '2', title: 'Beta', salePrice: '2', normalPrice: '3', savings: '5', thumb: 'b.jpg' },
+];
+beforeEach(() => localStorage.clear());
+
+test('formatPrice shows two decimals', () => {
+  expect(formatPrice('5')).toBe('$5.00');
+});
+test('sortDeals orders by price without mutating', () => {
+  expect(sortDeals(deals, 'price')[0].title).toBe('Beta');
+  expect(deals[0].title).toBe('Alpha');
+});
+test('useLocalStorage persists the value', () => {
+  const { result } = renderHook(() => useLocalStorage('k', 0));
+  act(() => result.current[1](5));
+  expect(localStorage.getItem('k')).toBe('5');
+});
+test('GameCard shows title and discount', () => {
+  render(<MemoryRouter><GameCard deal={deals[0]} onToggle={() => {}} /></MemoryRouter>);
+  expect(screen.getByRole('link', { name: 'Alpha' })).toBeInTheDocument();
+  expect(screen.getByText('-10%')).toBeInTheDocument();
+});
+test('Status shows an error with retry', () => {
+  render(<Status error="boom" />);
+  expect(screen.getByRole('alert')).toHaveTextContent('boom');
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+});
+test('Tabs shows the initial panel only', () => {
+  render(<Tabs initial="a"><Tabs.Panel id="a">first</Tabs.Panel><Tabs.Panel id="b">second</Tabs.Panel></Tabs>);
+  expect(screen.getByText('first')).toBeInTheDocument();
+  expect(screen.queryByText('second')).not.toBeInTheDocument();
+});
+test('typing valid data enables the alert form', async () => {
+  const user = userEvent.setup();
+  render(<Alert />);
+  const button = screen.getByRole('button', { name: 'Save alert' });
+  expect(button).toBeDisabled();
+  await user.type(screen.getByLabelText('Game title'), 'Hades');
+  await user.type(screen.getByLabelText('Email'), 'a@b.kz');
+  await user.type(screen.getByLabelText('Target price, USD'), '5');
+  expect(button).toBeEnabled();
+});
+test('choosing a sort option reorders deals', async () => {
+  vi.stubGlobal('fetch', vi.fn((url) => Promise.resolve({
+    ok: true, json: () => Promise.resolve(url.includes('/stores') ? [] : deals),
+  })));
+  render(<MemoryRouter><AppProvider><Deals /></AppProvider></MemoryRouter>);
+  await screen.findByText('Alpha');
+  await userEvent.selectOptions(screen.getByLabelText('Sort by'), 'price');
+  expect(screen.getAllByRole('heading', { level: 3 })[0]).toHaveTextContent('Beta');
+  vi.unstubAllGlobals();
+});
