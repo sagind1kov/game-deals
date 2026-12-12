@@ -4,11 +4,24 @@ import { useApp } from '../context';
 
 const links = [['/', 'Home'], ['/deals', 'Deals'], ['/watchlist', 'Watchlist'], ['/alert', 'Price alert']];
 
+// Clerk hooks only work inside ClerkProvider, so these render only when a key is set
+function AuthRail() {
+  const { isSignedIn } = useUser();
+  return isSignedIn ? <UserButton /> : <button title="Account" aria-label="Account">●</button>;
+}
+
+function AuthControls() {
+  const navigate = useNavigate();
+  const { user, isSignedIn } = useUser();
+  return isSignedIn
+    ? <button className="profile" onClick={() => navigate('/profile')}>{user?.firstName || user?.username || 'Profile'} <span>⌄</span></button>
+    : <SignInButton mode="modal"><button className="auth-button">Sign in</button></SignInButton>;
+}
+
 export default function Layout({ children }) {
   const { theme, setTheme, watchlist } = useApp();
   const navigate = useNavigate();
   const clerkEnabled = Boolean(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
-  const { user, isSignedIn } = useUser();
 
   const enableNotifications = async () => {
     if (!('Notification' in window)) return;
@@ -17,16 +30,6 @@ export default function Layout({ children }) {
       new Notification('PlayMuch alerts are ready', { body: 'Browser notifications are enabled.' });
     }
   };
-
-  function AuthRail() {
-    return isSignedIn ? <UserButton /> : <button title="Account" aria-label="Account">●</button>;
-  }
-
-  function AuthControls() {
-    return isSignedIn
-      ? <button className="profile" onClick={() => navigate('/profile')}>{user?.firstName || user?.username || 'Profile'} <span>⌄</span></button>
-      : <SignInButton mode="modal"><button className="auth-button">Sign in</button></SignInButton>;
-  }
 
   return (
     <div className="store-shell">
