@@ -22,3 +22,4 @@ Student A: TODO. Student B: TODO.
 ## Screenshots and live demo
 TODO
 # game-deals
+# game-deals
