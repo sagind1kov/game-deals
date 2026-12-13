@@ -105,3 +105,25 @@ test('Profile allows signing out, rejecting wrong password, and signing back in'
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
   expect(screen.getByRole('heading', { name: 'My profile' })).toBeInTheDocument();
 });
+test('Alert saves, checks live price, and deletes an alert', async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({
+    ok: true,
+    json: () => Promise.resolve([{ dealID: 'd1', gameID: 'g1', title: 'Hades', salePrice: '4.99' }]),
+  })));
+
+  render(<Alert />);
+  await user.type(screen.getByLabelText('Game title'), 'Hades');
+  await user.type(screen.getByLabelText('Email'), 'a@b.kz');
+  await user.type(screen.getByLabelText('Target price, USD'), '5');
+  await user.click(screen.getByRole('button', { name: 'Save alert' }));
+
+  expect(screen.getByRole('heading', { name: 'Saved alerts (1)' })).toBeInTheDocument();
+  expect(await screen.findByText('Target met')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Go to store' })).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Delete alert for Hades' }));
+  expect(screen.getByRole('heading', { name: 'Saved alerts (0)' })).toBeInTheDocument();
+  expect(JSON.parse(localStorage.getItem('alerts'))).toEqual([]);
+  vi.unstubAllGlobals();
+});

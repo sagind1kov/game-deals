@@ -9,7 +9,12 @@ export default function Watchlist() {
       <h1>Watchlist</h1>
       {watchlist.length
         ? <DealList deals={watchlist} />
-        : <p>Nothing saved yet. <Link to="/deals">Find a deal</Link></p>}
+        : (
+          <div className="status-box status-empty">
+            <p role="status">Nothing saved yet.</p>
+            <Link className="btn-link" to="/deals">Find a deal</Link>
+          </div>
+        )}
     </>
   );
 }

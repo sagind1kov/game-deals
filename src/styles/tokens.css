@@ -1,0 +1,65 @@
+:root {
+  /* Colors - Dark theme (default) */
+  --bg: #0b1020;
+  --surface: #151c33;
+  --surface-2: #1d2645;
+  --border: #2f3a61;
+  --text: #f1f5ff;
+  --text-muted: #b0bad4;
+  --accent: #7aa7ff;
+  --accent-hover: #96baff;
+  --accent-ink: #081226;
+  --success: #5fd37a;
+  --badge-bg: #5fd37a;
+  --badge-text: #07140c;
+  --danger: #ff9494;
+  --danger-bg: rgba(255, 148, 148, 0.12);
+  --success-bg: rgba(95, 211, 122, 0.12);
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Border radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+
+  /* Typography */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+
+  /* Control sizing */
+  --control-height: 40px;
+}
+
+:root[data-theme="light"] {
+  --bg: #f3f6fc;
+  --surface: #ffffff;
+  --surface-2: #eef2fa;
+  --border: #c5d1e5;
+  --text: #151d33;
+  --text-muted: #4b5a78;
+  --accent: #2557b8;
+  --accent-hover: #1d4696;
+  --accent-ink: #ffffff;
+  --success: #1b7a38;
+  --badge-bg: #1b7a38;
+  --badge-text: #ffffff;
+  --danger: #b42318;
+  --danger-bg: rgba(180, 35, 24, 0.08);
+  --success-bg: rgba(27, 122, 56, 0.08);
+}
+
+@media (max-width: 600px) {
+  :root {
+    --control-height: 44px;
+  }
+}

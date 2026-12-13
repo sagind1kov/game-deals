@@ -118,11 +118,20 @@ export default function Deals() {
       {stores.error && <p role="alert">Store list is unavailable. <button onClick={stores.retry}>Retry</button></p>}
 
       {initialLoading && pages.length === 0
-        ? <p role="status">Loading deals…</p>
+        ? (
+          <div className="status-box status-loading">
+            <div className="status-pulse" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
+            <p role="status">Loading deals…</p>
+          </div>
+        )
         : loadError
-          ? <div role="alert"><p>Could not load deals: {loadError}</p><button onClick={retry}>Try again</button></div>
+          ? <div className="status-box status-error" role="alert"><p>Could not load deals: {loadError}</p><button className="cta" onClick={retry}>Try again</button></div>
           : deals.length === 0
-            ? <p role="status">No deals match. Change the search or store.</p>
+            ? <div className="status-box status-empty"><p role="status">No deals match. Change the search or store.</p></div>
             : <DealList deals={deals} />}
 
       <div ref={sentinelRef} className="infinite-sentinel" aria-hidden="true" />

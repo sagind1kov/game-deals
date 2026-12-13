@@ -1,19 +1,12 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { SignInButton, UserButton, useUser } from '@clerk/react';
+import { SignInButton, useUser } from '@clerk/react';
 import { useApp } from '../context';
 import AuthForm from './AuthForm';
 
 const links = [['/', 'Home'], ['/deals', 'Deals'], ['/watchlist', 'Watchlist'], ['/alert', 'Price alert']];
 
 // Clerk hooks only work inside ClerkProvider, so these render only when a key is set
-function AuthRail() {
-  const { isSignedIn } = useUser();
-  return isSignedIn
-    ? <UserButton />
-    : <SignInButton mode="modal"><button title="Account" aria-label="Account">●</button></SignInButton>;
-}
-
 function AuthControls() {
   const navigate = useNavigate();
   const { user, isSignedIn } = useUser();
@@ -37,14 +30,6 @@ export default function Layout({ children }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [authOpen]);
 
-  const openAccount = () => {
-    if (user) {
-      navigate('/profile');
-      return;
-    }
-    setAuthOpen(true);
-  };
-
   const enableNotifications = async () => {
     if (!('Notification' in window)) return;
     const permission = await Notification.requestPermission();
@@ -56,46 +41,29 @@ export default function Layout({ children }) {
   return (
     <div className="store-shell">
       <a className="skip" href="#main">Skip to content</a>
-      <aside className="side-rail" aria-label="Quick links">
-        <button className="rail-logo" aria-label="PlayMuch home" onClick={() => navigate('/')}>◆</button>
-        <nav className="rail-nav" aria-label="Side navigation">
-          <NavLink to="/" end title="Home" aria-label="Home">⌂</NavLink>
-          <NavLink to="/deals" title="Store" aria-label="Store">▦</NavLink>
-          <NavLink to="/watchlist" title="Library" aria-label="Library">◫</NavLink>
-          <NavLink to="/alert" title="Price alerts" aria-label="Price alerts">♢</NavLink>
-        </nav>
-        <div className="rail-bottom">
-          <button title="Switch theme" aria-label="Switch theme" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? '☾' : '☀'}</button>
-          {clerkEnabled ? <AuthRail /> : (
-            <button
-              title={user ? `Account (${user.name})` : 'Account'}
-              aria-label="Account"
-              onClick={openAccount}
-            >
-              {user ? user.name[0].toUpperCase() : '●'}
-            </button>
-          )}
-        </div>
-      </aside>
-
       <div className="store-main">
         <header className="topbar">
-          <div className="brand"><span className="brand-mark">◆</span><b>PlayMuch</b></div>
-          <nav className="topnav" aria-label="Main">
-            {links.map(([to, label]) => (
-              <NavLink key={to} to={to} end={to === '/'}>{label}{to === '/watchlist' && watchlist.length > 0 ? ` (${watchlist.length})` : ''}</NavLink>
-            ))}
-          </nav>
-          <div className="top-actions">
-            <button className="icon-button notification-button" title="Enable notifications" aria-label="Enable notifications" onClick={enableNotifications}>♧</button>
-            {clerkEnabled ? <AuthControls /> : (
-              user
-                ? <button className="profile" onClick={() => navigate('/profile')}>{user.name} <span>⌄</span></button>
-                : <button className="profile" onClick={() => setAuthOpen(true)}>Account</button>
-            )}
+          <div className="topbar-inner">
+            <div className="brand"><span className="brand-mark">◆</span><b>PlayMuch</b></div>
+            <nav className="topnav" aria-label="Main">
+              {links.map(([to, label]) => (
+                <NavLink key={to} to={to} end={to === '/'}>{label}{to === '/watchlist' && watchlist.length > 0 ? ` (${watchlist.length})` : ''}</NavLink>
+              ))}
+            </nav>
+            <div className="top-actions">
+              <button type="button" className="icon-button" title="Switch theme" aria-label="Switch theme" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? '☾' : '☀'}</button>
+              <button type="button" className="icon-button notification-button" title="Enable notifications" aria-label="Enable notifications" onClick={enableNotifications}>♧</button>
+              {clerkEnabled ? <AuthControls /> : (
+                user
+                  ? <button className="profile" onClick={() => navigate('/profile')}>{user.name} <span>⌄</span></button>
+                  : <button className="profile" onClick={() => setAuthOpen(true)}>Account</button>
+              )}
+            </div>
           </div>
         </header>
-        <main id="main">{children}</main>
+        <main id="main">
+          <div className="page-container">{children}</div>
+        </main>
       </div>
 
       {!clerkEnabled && authOpen && !user && (
