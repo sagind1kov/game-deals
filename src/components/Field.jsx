@@ -1,5 +1,5 @@
-export default function Field({ label, error, ...props }) {
-  const id = `field-${props.name}`;
+export default function Field({ label, error, id: customId, ...props }) {
+  const id = customId || `field-${props.name}`;
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>

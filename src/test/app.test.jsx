@@ -10,6 +10,8 @@ import Status from '../components/Status';
 import Tabs from '../components/Tabs';
 import Alert from '../pages/Alert';
 import Deals from '../pages/Deals';
+import Layout from '../components/Layout';
+import Profile from '../pages/Profile';
 
 const deals = [
   { dealID: '1', gameID: '1', title: 'Alpha', salePrice: '9', normalPrice: '10', savings: '10', thumb: 'a.jpg' },
@@ -63,4 +65,43 @@ test('choosing a sort option reorders deals', async () => {
   await userEvent.selectOptions(screen.getByLabelText('Sort by'), 'price');
   expect(screen.getAllByRole('heading', { level: 3 })[0]).toHaveTextContent('Beta');
   vi.unstubAllGlobals();
+});
+test('Account button opens modal and registers a local account', async () => {
+  const user = userEvent.setup();
+  const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
+  render(<MemoryRouter><AppProvider><Layout><div>Body</div></Layout></AppProvider></MemoryRouter>);
+
+  await user.click(screen.getByText('Account'));
+  expect(alertSpy).not.toHaveBeenCalled();
+  expect(screen.getByRole('dialog', { name: 'PlayMuch Account' })).toBeInTheDocument();
+
+  await user.type(screen.getByLabelText('Name'), 'Alex');
+  await user.type(screen.getByLabelText('Email'), 'alex@example.com');
+  await user.type(screen.getByLabelText('Password'), 'secret12');
+  await user.click(screen.getByRole('button', { name: 'Create account' }));
+
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Alex/ })).toBeInTheDocument();
+  alertSpy.mockRestore();
+});
+test('Profile allows signing out, rejecting wrong password, and signing back in', async () => {
+  const user = userEvent.setup();
+  localStorage.setItem('accounts', JSON.stringify([{ id: '1', name: 'Alex', email: 'alex@example.com', password: 'secret12' }]));
+  localStorage.setItem('account', JSON.stringify({ id: '1', name: 'Alex', email: 'alex@example.com' }));
+
+  render(<MemoryRouter><AppProvider><Profile /></AppProvider></MemoryRouter>);
+  expect(screen.getByRole('heading', { name: 'My profile' })).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Sign out' }));
+  expect(screen.getByRole('heading', { name: 'Sign in to your profile' })).toBeInTheDocument();
+
+  await user.type(screen.getByLabelText('Email'), 'alex@example.com');
+  await user.type(screen.getByLabelText('Password'), 'wrongpass');
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Invalid email or password.');
+
+  await user.clear(screen.getByLabelText('Password'));
+  await user.type(screen.getByLabelText('Password'), 'secret12');
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+  expect(screen.getByRole('heading', { name: 'My profile' })).toBeInTheDocument();
 });

@@ -1,13 +1,17 @@
+import { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { SignInButton, UserButton, useUser } from '@clerk/react';
 import { useApp } from '../context';
+import AuthForm from './AuthForm';
 
 const links = [['/', 'Home'], ['/deals', 'Deals'], ['/watchlist', 'Watchlist'], ['/alert', 'Price alert']];
 
 // Clerk hooks only work inside ClerkProvider, so these render only when a key is set
 function AuthRail() {
   const { isSignedIn } = useUser();
-  return isSignedIn ? <UserButton /> : <button title="Account" aria-label="Account">●</button>;
+  return isSignedIn
+    ? <UserButton />
+    : <SignInButton mode="modal"><button title="Account" aria-label="Account">●</button></SignInButton>;
 }
 
 function AuthControls() {
@@ -19,9 +23,27 @@ function AuthControls() {
 }
 
 export default function Layout({ children }) {
-  const { theme, setTheme, watchlist } = useApp();
+  const { theme, setTheme, watchlist, user } = useApp();
   const navigate = useNavigate();
+  const [authOpen, setAuthOpen] = useState(false);
   const clerkEnabled = Boolean(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
+
+  useEffect(() => {
+    if (!authOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setAuthOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [authOpen]);
+
+  const openAccount = () => {
+    if (user) {
+      navigate('/profile');
+      return;
+    }
+    setAuthOpen(true);
+  };
 
   const enableNotifications = async () => {
     if (!('Notification' in window)) return;
@@ -44,7 +66,15 @@ export default function Layout({ children }) {
         </nav>
         <div className="rail-bottom">
           <button title="Switch theme" aria-label="Switch theme" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? '☾' : '☀'}</button>
-          {clerkEnabled ? <AuthRail /> : <button title="Account" aria-label="Account">●</button>}
+          {clerkEnabled ? <AuthRail /> : (
+            <button
+              title={user ? `Account (${user.name})` : 'Account'}
+              aria-label="Account"
+              onClick={openAccount}
+            >
+              {user ? user.name[0].toUpperCase() : '●'}
+            </button>
+          )}
         </div>
       </aside>
 
@@ -58,11 +88,33 @@ export default function Layout({ children }) {
           </nav>
           <div className="top-actions">
             <button className="icon-button notification-button" title="Enable notifications" aria-label="Enable notifications" onClick={enableNotifications}>♧</button>
-            {clerkEnabled ? <AuthControls /> : <button className="profile" onClick={() => alert('Set VITE_CLERK_PUBLISHABLE_KEY to enable registration.')}>Account</button>}
+            {clerkEnabled ? <AuthControls /> : (
+              user
+                ? <button className="profile" onClick={() => navigate('/profile')}>{user.name} <span>⌄</span></button>
+                : <button className="profile" onClick={() => setAuthOpen(true)}>Account</button>
+            )}
           </div>
         </header>
         <main id="main">{children}</main>
       </div>
+
+      {!clerkEnabled && authOpen && !user && (
+        <div className="auth-modal-backdrop" onClick={() => setAuthOpen(false)}>
+          <div
+            className="auth-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="auth-modal-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="auth-modal-head">
+              <h2 id="auth-modal-title">PlayMuch Account</h2>
+              <button type="button" className="auth-close" aria-label="Close account dialog" onClick={() => setAuthOpen(false)}>×</button>
+            </div>
+            <AuthForm idPrefix="modal-auth" onSuccess={() => setAuthOpen(false)} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
