@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { SignInButton, useUser } from '@clerk/react';
 import Field from '../components/Field';
+import { useApp } from '../context';
 import { useLocalStorage } from '../hooks';
 import { validateAlert } from '../utils';
 
@@ -8,7 +9,11 @@ const blank = { game: '', email: '', price: '' };
 
 export default function Alert() {
   const clerkEnabled = Boolean(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
-  if (!clerkEnabled) return <AlertForm />;
+  const app = useApp();
+  if (!clerkEnabled) {
+    const localUser = app?.user;
+    return <AlertForm key={localUser?.email || 'guest'} accountName={localUser?.name} accountEmail={localUser?.email || ''} />;
+  }
   return <ClerkAlertPage />;
 }
 

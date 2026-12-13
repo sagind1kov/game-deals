@@ -10,10 +10,20 @@ const sorters = {
 };
 export const sortDeals = (deals, key) => [...deals].sort(sorters[key]);
 
+export const isValidEmail = (email) => /^\S+@\S+\.\S+$/.test(email);
+
 export function validateAlert({ game, email, price }) {
   const errors = {};
   if (game.trim().length < 2) errors.game = 'Enter at least 2 characters';
-  if (!/^\S+@\S+\.\S+$/.test(email)) errors.email = 'Enter a valid email';
+  if (!isValidEmail(email)) errors.email = 'Enter a valid email';
   if (!(Number(price) > 0)) errors.price = 'Price must be above 0';
+  return errors;
+}
+
+export function validateAccount({ mode = 'register', name = '', email = '', password = '' }) {
+  const errors = {};
+  if (mode !== 'login' && name.trim().length < 2) errors.name = 'Enter at least 2 characters';
+  if (!isValidEmail(email.trim())) errors.email = 'Enter a valid email';
+  if (mode !== 'profile' && password.length < 6) errors.password = 'Use at least 6 characters';
   return errors;
 }
