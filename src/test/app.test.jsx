@@ -11,6 +11,7 @@ import Tabs from '../components/Tabs';
 import Alert from '../pages/Alert';
 import Deals from '../pages/Deals';
 import DealList from '../components/DealList';
+import Home from '../pages/Home';
 import Layout from '../components/Layout';
 import Profile from '../pages/Profile';
 import Watchlist from '../pages/Watchlist';
@@ -257,5 +258,36 @@ test('Currency switcher in header fetches live KZT rate and converts deal prices
   await user.selectOptions(screen.getByLabelText('Currency'), 'KZT');
   expect(await screen.findByText('4,500 ₸')).toBeInTheDocument();
   expect(screen.getByText('5,000 ₸')).toBeInTheDocument();
+  vi.unstubAllGlobals();
+});
+test('Home removes Deals button and lets Your Store pick and filter by preferred store', async () => {
+  const user = userEvent.setup();
+  const fetchMock = vi.fn((url) => Promise.resolve({
+    ok: true,
+    json: () => Promise.resolve(
+      url.includes('/stores')
+        ? [{ storeID: '1', storeName: 'Steam', isActive: 1 }]
+        : deals,
+    ),
+  }));
+  vi.stubGlobal('fetch', fetchMock);
+
+  render(
+    <MemoryRouter>
+      <AppProvider>
+        <Home />
+      </AppProvider>
+    </MemoryRouter>,
+  );
+
+  await screen.findAllByText('Alpha');
+  expect(screen.queryByRole('button', { name: /Deals/i })).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: '☆ Your Store' }));
+  await user.selectOptions(screen.getByLabelText('Preferred store'), '1');
+
+  expect(screen.getByRole('button', { name: '★ Your Store: Steam' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Browse Steam' })).toHaveAttribute('href', '/deals?store=1');
+  expect(fetchMock.mock.calls.some(([url]) => url.includes('storeID=1'))).toBe(true);
   vi.unstubAllGlobals();
 });

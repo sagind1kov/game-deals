@@ -17,7 +17,7 @@ export default function Deals() {
   const formatMoney = app?.formatMoney ?? formatPrice;
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get('title') ?? searchParams.get('q') ?? '');
-  const [store, setStore] = useState('');
+  const store = searchParams.get('store') ?? '';
   const [sort, setSort] = useState('savings');
   const maxParam = searchParams.get('max') ?? '';
 
@@ -38,6 +38,15 @@ export default function Deals() {
       const next = new URLSearchParams(prev);
       if (value === '') next.delete('max');
       else next.set('max', value);
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+
+  const setStoreFilter = useCallback((value) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value === '') next.delete('store');
+      else next.set('store', value);
       return next;
     }, { replace: true });
   }, [setSearchParams]);
@@ -164,7 +173,7 @@ export default function Deals() {
       <div className="filters">
         <Field label="Search by title" name="search" type="search" value={search}
           onChange={(event) => setSearch(event.target.value)} />
-        <Select label="Store" value={store} onChange={setStore} options={storeOptions} />
+        <Select label="Store" value={store} onChange={setStoreFilter} options={storeOptions} />
         <Field label={`Max price, ${currency}`} name="maxPrice" type="number" min="0" step="any" placeholder="Any price"
           value={maxInput}
           onChange={(event) => {

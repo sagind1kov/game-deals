@@ -83,6 +83,7 @@ function LocalAppProvider({ children }) {
 function AccountScopedProvider({ ownerKey, localAuth = {}, children }) {
   const [themesByOwner, setThemesByOwner] = useLocalStorage('themesByAccount', {});
   const [currenciesByOwner, setCurrenciesByOwner] = useLocalStorage('currenciesByAccount', {});
+  const [preferredStoresByOwner, setPreferredStoresByOwner] = useLocalStorage('preferredStoresByAccount', {});
   const [watchlistsByOwner, setWatchlistsByOwner] = useLocalStorage('watchlistsByAccount', {});
   const [alertsByOwner, setAlertsByOwner] = useLocalStorage('alertsByAccount', {});
   const [rateCache, setRateCache] = useLocalStorage('kztRateCache', null);
@@ -90,6 +91,7 @@ function AccountScopedProvider({ ownerKey, localAuth = {}, children }) {
 
   const theme = themesByOwner[ownerKey] ?? 'light';
   const currency = currenciesByOwner[ownerKey] ?? 'USD';
+  const preferredStore = preferredStoresByOwner[ownerKey] ?? null;
   const kztRate = rateCache?.rate > 0 ? rateCache.rate : DEFAULT_KZT_RATE;
   const watchlist = useMemo(() => watchlistsByOwner[ownerKey] ?? [], [watchlistsByOwner, ownerKey]);
   const alerts = useMemo(() => alertsByOwner[ownerKey] ?? [], [alertsByOwner, ownerKey]);
@@ -138,6 +140,13 @@ function AccountScopedProvider({ ownerKey, localAuth = {}, children }) {
     setCurrenciesByOwner((map) => ({ ...map, [ownerKey]: nextCurrency === 'KZT' ? 'KZT' : 'USD' }));
   }, [ownerKey, setCurrenciesByOwner]);
 
+  const setPreferredStore = useCallback((store) => {
+    setPreferredStoresByOwner((map) => ({
+      ...map,
+      [ownerKey]: store?.id ? { id: store.id, name: store.name } : null,
+    }));
+  }, [ownerKey, setPreferredStoresByOwner]);
+
   const formatMoney = useCallback(
     (value) => formatPrice(value, currency, kztRate),
     [currency, kztRate],
@@ -167,6 +176,8 @@ function AccountScopedProvider({ ownerKey, localAuth = {}, children }) {
       setTheme,
       currency,
       setCurrency,
+      preferredStore,
+      setPreferredStore,
       kztRate,
       rateStatus,
       formatMoney,
@@ -176,7 +187,7 @@ function AccountScopedProvider({ ownerKey, localAuth = {}, children }) {
       setAlerts,
       ...localAuth,
     }),
-    [theme, setTheme, currency, setCurrency, kztRate, rateStatus, formatMoney, watchlist, toggleWatch, alerts, setAlerts, localAuth],
+    [theme, setTheme, currency, setCurrency, preferredStore, setPreferredStore, kztRate, rateStatus, formatMoney, watchlist, toggleWatch, alerts, setAlerts, localAuth],
   );
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
