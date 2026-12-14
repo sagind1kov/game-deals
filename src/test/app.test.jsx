@@ -1,4 +1,4 @@
-import { render, renderHook, act, screen } from '@testing-library/react';
+import { render, renderHook, act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { vi, test, expect, beforeEach } from 'vitest';
@@ -10,8 +10,10 @@ import Status from '../components/Status';
 import Tabs from '../components/Tabs';
 import Alert from '../pages/Alert';
 import Deals from '../pages/Deals';
+import DealList from '../components/DealList';
 import Layout from '../components/Layout';
 import Profile from '../pages/Profile';
+import Watchlist from '../pages/Watchlist';
 
 const deals = [
   { dealID: '1', gameID: '1', title: 'Alpha', salePrice: '9', normalPrice: '10', savings: '10', thumb: 'a.jpg' },
@@ -125,5 +127,106 @@ test('Alert saves, checks live price, and deletes an alert', async () => {
   await user.click(screen.getByRole('button', { name: 'Delete alert for Hades' }));
   expect(screen.getByRole('heading', { name: 'Saved alerts (0)' })).toBeInTheDocument();
   expect(JSON.parse(localStorage.getItem('alerts'))).toEqual([]);
+  vi.unstubAllGlobals();
+});
+test('watchlist and alerts stay isolated per account across sign-out and account switch', async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve([]) })));
+  localStorage.setItem('accounts', JSON.stringify([
+    { id: 'u1', name: 'Alex', email: 'alex@example.com', password: 'password1' },
+    { id: 'u2', name: 'Sam', email: 'sam@example.com', password: 'password2' },
+  ]));
+  localStorage.setItem('account', JSON.stringify({ id: 'u1', name: 'Alex', email: 'alex@example.com' }));
+
+  render(
+    <MemoryRouter>
+      <AppProvider>
+        <DealList deals={[deals[0]]} />
+        <Watchlist />
+        <Alert />
+        <Profile />
+      </AppProvider>
+    </MemoryRouter>,
+  );
+
+  // Add a deal to watchlist and an alert as Alex
+  await user.click(screen.getByRole('button', { name: '☆ Save' }));
+  expect(screen.getByText('1', { selector: '.profile-stat strong' })).toBeInTheDocument();
+
+  await user.type(screen.getByLabelText('Game title'), 'Hades');
+  await user.type(screen.getByLabelText('Target price, USD'), '5');
+  await user.click(screen.getByRole('button', { name: 'Save alert' }));
+  expect(screen.getByRole('heading', { name: 'Saved alerts (1)' })).toBeInTheDocument();
+
+  // Sign out -> guest sees 0 saved games and 0 alerts
+  await user.click(screen.getByRole('button', { name: 'Sign out' }));
+  expect(screen.getByText('Nothing saved yet.')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Saved alerts (0)' })).toBeInTheDocument();
+
+  // Sign in as Sam -> Sam sees 0 saved games and 0 alerts
+  const profileSection = screen.getByRole('heading', { name: 'Sign in to your profile' }).closest('section');
+  await user.type(within(profileSection).getByLabelText('Email'), 'sam@example.com');
+  await user.type(within(profileSection).getByLabelText('Password'), 'password2');
+  await user.click(within(profileSection).getByRole('button', { name: 'Sign in' }));
+  expect(screen.getByText('Nothing saved yet.')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Saved alerts (0)' })).toBeInTheDocument();
+
+  // Switch back to Alex -> Alex's watchlist and alert are restored
+  await user.click(screen.getByRole('button', { name: 'Sign out' }));
+  const profileSectionAgain = screen.getByRole('heading', { name: 'Sign in to your profile' }).closest('section');
+  await user.type(within(profileSectionAgain).getByLabelText('Email'), 'alex@example.com');
+  await user.type(within(profileSectionAgain).getByLabelText('Password'), 'password1');
+  await user.click(within(profileSectionAgain).getByRole('button', { name: 'Sign in' }));
+  expect(screen.queryByText('Nothing saved yet.')).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Saved alerts (1)' })).toBeInTheDocument();
+  expect(screen.getByText('Hades')).toBeInTheDocument();
+  vi.unstubAllGlobals();
+});
+test('Deals page shows active price filter, accepts custom max price, and clears filter', async () => {
+  const user = userEvent.setup();
+  const fetchMock = vi.fn((url) => Promise.resolve({
+    ok: true,
+    json: () => Promise.resolve(url.includes('/stores') ? [] : deals),
+  }));
+  vi.stubGlobal('fetch', fetchMock);
+
+  render(
+    <MemoryRouter initialEntries={['/deals?max=5']}>
+      <AppProvider>
+        <Deals />
+      </AppProvider>
+    </MemoryRouter>,
+  );
+
+  await screen.findByText('Alpha');
+  expect(screen.getByText('Active filter: Under $5')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Under $5' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByLabelText('Max price, USD')).toHaveValue(5);
+  expect(fetchMock.mock.calls.some(([url]) => url.includes('upperPrice=5'))).toBe(true);
+
+  const maxInput = screen.getByLabelText('Max price, USD');
+  await user.clear(maxInput);
+  await user.type(maxInput, '3');
+  expect(await screen.findByText('Active filter: Under $3')).toBeInTheDocument();
+  expect(fetchMock.mock.calls.some(([url]) => url.includes('upperPrice=3'))).toBe(true);
+
+  await user.click(screen.getByRole('button', { name: 'All prices' }));
+  expect(screen.getByText('No price filter')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'All prices' })).toHaveAttribute('aria-pressed', 'true');
+  expect(maxInput).toHaveValue(null);
+  vi.unstubAllGlobals();
+});
+test('Deals page shows the store name on each deal card', async () => {
+  vi.stubGlobal('fetch', vi.fn((url) => Promise.resolve({
+    ok: true,
+    json: () => Promise.resolve(
+      url.includes('/stores')
+        ? [{ storeID: '1', storeName: 'Steam', isActive: 1 }]
+        : [{ ...deals[0], storeID: '1' }],
+    ),
+  })));
+
+  render(<MemoryRouter><AppProvider><Deals /></AppProvider></MemoryRouter>);
+  expect(await screen.findByText('Steam', { selector: '.card-store' })).toBeInTheDocument();
   vi.unstubAllGlobals();
 });

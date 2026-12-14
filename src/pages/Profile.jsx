@@ -4,7 +4,6 @@ import { SignInButton, UserProfile, useUser } from '@clerk/react';
 import AuthForm from '../components/AuthForm';
 import Field from '../components/Field';
 import { useApp } from '../context';
-import { useLocalStorage } from '../hooks';
 import { validateAccount } from '../utils';
 
 export default function Profile() {
@@ -18,8 +17,7 @@ export default function Profile() {
 }
 
 function LocalProfile() {
-  const { user, watchlist, updateProfile, logout } = useApp();
-  const [alerts] = useLocalStorage('alerts', []);
+  const { user, watchlist, alerts, updateProfile, logout } = useApp();
   const [form, setForm] = useState({ name: user?.name || '', email: user?.email || '' });
   const [touched, setTouched] = useState({});
   const [status, setStatus] = useState('');

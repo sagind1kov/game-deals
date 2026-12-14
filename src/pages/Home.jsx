@@ -1,9 +1,7 @@
 import { Link } from 'react-router-dom';
 import Status from '../components/Status';
 import { useFetch } from '../hooks';
-import { API, formatPrice } from '../utils';
-
-const budgets = [5, 10, 20, 30];
+import { API, BUDGETS, formatPrice } from '../utils';
 
 function Price({ deal }) { return <span className="price"><span className="off">-{Math.round(deal.savings)}%</span> {formatPrice(deal.salePrice)}</span>; }
 
@@ -44,6 +42,6 @@ export default function Home() {
       </Status>
     </section>
 
-    <section className="budget-section"><div className="section-heading"><h2>Top Up by Budget</h2></div><div className="budget-row">{budgets.map((max)=><Link key={max} to={`/deals?max=${max}`}>Under ${max}</Link>)}</div></section>
+    <section className="budget-section"><div className="section-heading"><h2>Top Up by Budget</h2></div><div className="budget-row">{BUDGETS.map((max)=><Link key={max} to={`/deals?max=${max}`}>Under ${max}</Link>)}</div></section>
   </div>;
 }

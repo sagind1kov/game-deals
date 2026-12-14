@@ -14,7 +14,7 @@ export default function Alert() {
   const app = useApp();
   if (!clerkEnabled) {
     const localUser = app?.user;
-    return <AlertForm key={localUser?.email || 'guest'} accountName={localUser?.name} accountEmail={localUser?.email || ''} />;
+    return <AlertForm key={localUser?.id || 'guest'} accountName={localUser?.name} accountEmail={localUser?.email || ''} />;
   }
   return <ClerkAlertPage />;
 }
@@ -35,14 +35,17 @@ function ClerkAlertPage() {
 
 function ClerkAlertForm() {
   const { user } = useUser();
-  return <AlertForm accountName={user?.firstName || user?.username || 'Player'} accountEmail={user?.primaryEmailAddress?.emailAddress || ''} />;
+  return <AlertForm key={user?.id || 'clerk-guest'} accountName={user?.firstName || user?.username || 'Player'} accountEmail={user?.primaryEmailAddress?.emailAddress || ''} />;
 }
 
 function AlertForm({ accountName, accountEmail = '' }) {
+  const app = useApp();
+  const [fallbackAlerts, setFallbackAlerts] = useLocalStorage('alerts', []);
+  const alerts = app ? app.alerts : fallbackAlerts;
+  const setAlerts = app ? app.setAlerts : setFallbackAlerts;
   const [form, setForm] = useState({ ...blank, email: accountEmail });
   const [touched, setTouched] = useState({});
   const [done, setDone] = useState(false);
-  const [alerts, setAlerts] = useLocalStorage('alerts', []);
   const [checks, setChecks] = useState({});
   const checkedRef = useRef(new Set());
 

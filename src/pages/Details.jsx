@@ -1,12 +1,15 @@
+import { useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import Status from '../components/Status';
 import Tabs from '../components/Tabs';
 import { useFetch } from '../hooks';
-import { API, dealLink, formatPrice } from '../utils';
+import { API, buildStoreMap, dealLink, formatPrice } from '../utils';
 
 export default function Details() {
   const { id } = useParams();
   const { data, loading, error, retry } = useFetch(`${API}/games?id=${encodeURIComponent(id)}`);
+  const stores = useFetch(`${API}/stores`);
+  const storeNames = useMemo(() => buildStoreMap(stores.data), [stores.data]);
   return (
     <Status loading={loading} error={error} onRetry={retry} empty={data && !data.info && 'Game not found.'}>
       {data?.info && (
@@ -21,7 +24,7 @@ export default function Details() {
                 {data.deals.map((d) => (
                   <li key={d.dealID}>
                     <a href={dealLink(d.dealID)} target="_blank" rel="noreferrer">
-                      {formatPrice(d.price)} (store #{d.storeID})
+                      {formatPrice(d.price)} ({storeNames[d.storeID] || `store #${d.storeID}`})
                     </a>
                   </li>
                 ))}

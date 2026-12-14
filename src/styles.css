@@ -287,7 +287,13 @@ form {
   text-decoration: underline;
 }
 
-.card p {
+.card-store {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.card-price {
   margin: 0;
   display: flex;
   align-items: baseline;
@@ -357,15 +363,15 @@ form {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: var(--space-4);
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-4);
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: var(--space-4);
   align-items: flex-end;
 }
 
 .filters .field {
-  flex: 1 1 0;
+  flex: 1 1 180px;
   min-width: 0;
   margin: 0;
 }
@@ -374,6 +380,25 @@ form {
 .filters select {
   width: 100%;
   height: var(--control-height);
+}
+
+.budget-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
+}
+
+.budget-filter button {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.active-budget {
+  margin-left: auto;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
 /* Home */
@@ -1066,6 +1091,11 @@ article button + button {
   .filters .field {
     width: 100%;
     flex: none;
+  }
+
+  .active-budget {
+    margin-left: 0;
+    width: 100%;
   }
 
   .mini {
