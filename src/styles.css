@@ -178,8 +178,14 @@ a:hover {
 
 .icon-button,
 .profile,
-.auth-button {
+.auth-button,
+.currency-select {
   white-space: nowrap;
+}
+
+.currency-select {
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 .icon-button {

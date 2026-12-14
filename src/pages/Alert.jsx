@@ -40,6 +40,7 @@ function ClerkAlertForm() {
 
 function AlertForm({ accountName, accountEmail = '' }) {
   const app = useApp();
+  const formatMoney = app?.formatMoney ?? formatPrice;
   const [fallbackAlerts, setFallbackAlerts] = useLocalStorage('alerts', []);
   const alerts = app ? app.alerts : fallbackAlerts;
   const setAlerts = app ? app.setAlerts : setFallbackAlerts;
@@ -78,7 +79,7 @@ function AlertForm({ accountName, accountEmail = '' }) {
 
       if (hit && notifyOnHit && 'Notification' in window && Notification.permission === 'granted') {
         new Notification(`Price drop: ${best.title}`, {
-          body: `Now ${formatPrice(best.salePrice)} (target ${formatPrice(alert.price)}).`,
+          body: `Now ${formatMoney(best.salePrice)} (target ${formatMoney(alert.price)}).`,
         });
       }
     } catch (error) {
@@ -86,7 +87,7 @@ function AlertForm({ accountName, accountEmail = '' }) {
         setChecks((prev) => ({ ...prev, [key]: { status: 'error' } }));
       }
     }
-  }, []);
+  }, [formatMoney]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -124,7 +125,7 @@ function AlertForm({ accountName, accountEmail = '' }) {
     setDone(true);
 
     if ('Notification' in window && Notification.permission === 'granted') {
-      new Notification(`Alert saved: ${newAlert.game}`, { body: `Checking deals below ${formatPrice(newAlert.price)}.` });
+      new Notification(`Alert saved: ${newAlert.game}`, { body: `Checking deals below ${formatMoney(newAlert.price)}.` });
     }
     checkedRef.current.add(newAlert.id);
     checkSingleAlert(newAlert, newAlert.id, undefined, true);
@@ -183,7 +184,7 @@ function AlertForm({ accountName, accountEmail = '' }) {
                     <div className="alert-item-main">
                       <div className="alert-item-title">
                         <strong>{alert.game}</strong>
-                        <span className="alert-target">Target: {formatPrice(alert.price)}</span>
+                        <span className="alert-target">Target: {formatMoney(alert.price)}</span>
                       </div>
                       <p className="alert-meta">{alert.email}</p>
 
@@ -192,13 +193,13 @@ function AlertForm({ accountName, accountEmail = '' }) {
                       )}
                       {check?.status === 'hit' && (
                         <p className="alert-hit">
-                          <span className="off">Target met</span> {check.deal.title} is {formatPrice(check.deal.salePrice)}{' '}
+                          <span className="off">Target met</span> {check.deal.title} is {formatMoney(check.deal.salePrice)}{' '}
                           <a href={dealLink(check.deal.dealID)} target="_blank" rel="noreferrer">Go to store</a>
                         </p>
                       )}
                       {check?.status === 'watching' && (
                         <p className="alert-status">
-                          Watching — lowest right now is {formatPrice(check.deal.salePrice)} ({check.deal.title})
+                          Watching — lowest right now is {formatMoney(check.deal.salePrice)} ({check.deal.title})
                         </p>
                       )}
                       {check?.status === 'none' && (

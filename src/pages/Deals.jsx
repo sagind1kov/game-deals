@@ -3,19 +3,31 @@ import { useSearchParams } from 'react-router-dom';
 import DealList from '../components/DealList';
 import Field from '../components/Field';
 import Select from '../components/Select';
+import { useApp } from '../context';
 import { useDebounce, useFetch } from '../hooks';
-import { API, BUDGETS, buildStoreMap, sortDeals } from '../utils';
+import { API, BUDGETS, buildStoreMap, formatPrice, sortDeals } from '../utils';
 
 const sortOptions = [['savings', 'Biggest discount'], ['price', 'Lowest price'], ['title', 'Title A–Z']];
 const PAGE_SIZE = 24;
 
 export default function Deals() {
+  const app = useApp();
+  const currency = app?.currency ?? 'USD';
+  const kztRate = app?.kztRate ?? 500;
+  const formatMoney = app?.formatMoney ?? formatPrice;
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get('title') ?? searchParams.get('q') ?? '');
   const [store, setStore] = useState('');
   const [sort, setSort] = useState('savings');
   const maxParam = searchParams.get('max') ?? '';
-  const [maxInput, setMaxInput] = useState(maxParam);
+
+  const toDisplayMax = useCallback((usdValue) => {
+    if (usdValue === '') return '';
+    if (currency === 'KZT') return String(Math.round(Number(usdValue) * kztRate));
+    return usdValue;
+  }, [currency, kztRate]);
+
+  const [maxInput, setMaxInput] = useState(() => toDisplayMax(maxParam));
   const pendingMaxRef = useRef(false);
   const title = useDebounce(search);
   const debouncedMax = useDebounce(maxInput, 350);
@@ -31,8 +43,9 @@ export default function Deals() {
   }, [setSearchParams]);
 
   useEffect(() => {
-    setMaxInput(maxParam);
-  }, [maxParam]);
+    if (pendingMaxRef.current) return;
+    setMaxInput(toDisplayMax(maxParam));
+  }, [maxParam, toDisplayMax]);
 
   useEffect(() => {
     if (!pendingMaxRef.current) return;
@@ -44,14 +57,17 @@ export default function Deals() {
     }
     const parsed = Number(trimmed);
     if (!Number.isNaN(parsed) && parsed >= 0) {
-      setMaxFilter(trimmed);
+      const usdValue = currency === 'KZT'
+        ? String(Number((parsed / kztRate).toFixed(4)))
+        : trimmed;
+      setMaxFilter(usdValue);
     }
-  }, [debouncedMax, setMaxFilter]);
+  }, [debouncedMax, currency, kztRate, setMaxFilter]);
 
-  const chooseBudget = (value) => {
+  const chooseBudget = (usdValue) => {
     pendingMaxRef.current = false;
-    setMaxInput(value);
-    setMaxFilter(value);
+    setMaxInput(toDisplayMax(usdValue));
+    setMaxFilter(usdValue);
   };
 
   const [pages, setPages] = useState([]);
@@ -149,7 +165,7 @@ export default function Deals() {
         <Field label="Search by title" name="search" type="search" value={search}
           onChange={(event) => setSearch(event.target.value)} />
         <Select label="Store" value={store} onChange={setStore} options={storeOptions} />
-        <Field label="Max price, USD" name="maxPrice" type="number" min="0" step="any" placeholder="Any price"
+        <Field label={`Max price, ${currency}`} name="maxPrice" type="number" min="0" step="any" placeholder="Any price"
           value={maxInput}
           onChange={(event) => {
             pendingMaxRef.current = true;
@@ -168,11 +184,11 @@ export default function Deals() {
             aria-pressed={maxParam === String(budget)}
             onClick={() => chooseBudget(String(budget))}
           >
-            Under ${budget}
+            Under {currency === 'KZT' ? formatMoney(budget) : `$${budget}`}
           </button>
         ))}
         <span className="active-budget" role="status">
-          {maxParam !== '' ? `Active filter: Under $${maxParam}` : 'No price filter'}
+          {maxParam !== '' ? `Active filter: Under ${currency === 'KZT' ? formatMoney(maxParam) : `$${maxParam}`}` : 'No price filter'}
         </span>
       </div>
       {stores.error && <p role="alert">Store list is unavailable. <button onClick={stores.retry}>Retry</button></p>}

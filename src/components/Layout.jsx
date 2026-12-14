@@ -16,7 +16,7 @@ function AuthControls() {
 }
 
 export default function Layout({ children }) {
-  const { theme, setTheme, watchlist, user } = useApp();
+  const { theme, setTheme, currency, setCurrency, kztRate, rateStatus, watchlist, user } = useApp();
   const navigate = useNavigate();
   const [authOpen, setAuthOpen] = useState(false);
   const clerkEnabled = Boolean(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
@@ -51,6 +51,16 @@ export default function Layout({ children }) {
               ))}
             </nav>
             <div className="top-actions">
+              <select
+                aria-label="Currency"
+                className="currency-select"
+                value={currency}
+                title={currency === 'KZT' ? `1 USD = ${kztRate.toFixed(2)} KZT (${rateStatus === 'live' ? 'live' : 'estimated'})` : 'Select currency'}
+                onChange={(event) => setCurrency(event.target.value)}
+              >
+                <option value="USD">USD ($)</option>
+                <option value="KZT">KZT (₸)</option>
+              </select>
               <button type="button" className="icon-button" title="Switch theme" aria-label="Switch theme" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? '☾' : '☀'}</button>
               <button type="button" className="icon-button notification-button" title="Enable notifications" aria-label="Enable notifications" onClick={enableNotifications}>♧</button>
               {clerkEnabled ? <AuthControls /> : (

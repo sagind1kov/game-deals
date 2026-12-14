@@ -230,3 +230,32 @@ test('Deals page shows the store name on each deal card', async () => {
   expect(await screen.findByText('Steam', { selector: '.card-store' })).toBeInTheDocument();
   vi.unstubAllGlobals();
 });
+test('Currency switcher in header fetches live KZT rate and converts deal prices', async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal('fetch', vi.fn((url) => Promise.resolve({
+    ok: true,
+    json: () => Promise.resolve(
+      url.includes('open.er-api.com')
+        ? { rates: { KZT: 500 } }
+        : url.includes('/stores')
+          ? []
+          : [deals[0]],
+    ),
+  })));
+
+  render(
+    <MemoryRouter>
+      <AppProvider>
+        <Layout>
+          <Deals />
+        </Layout>
+      </AppProvider>
+    </MemoryRouter>,
+  );
+
+  expect(await screen.findByText('$9.00')).toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText('Currency'), 'KZT');
+  expect(await screen.findByText('4,500 ₸')).toBeInTheDocument();
+  expect(screen.getByText('5,000 ₸')).toBeInTheDocument();
+  vi.unstubAllGlobals();
+});

@@ -2,11 +2,13 @@ import { useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import Status from '../components/Status';
 import Tabs from '../components/Tabs';
+import { useApp } from '../context';
 import { useFetch } from '../hooks';
 import { API, buildStoreMap, dealLink, formatPrice } from '../utils';
 
 export default function Details() {
   const { id } = useParams();
+  const formatMoney = useApp()?.formatMoney ?? formatPrice;
   const { data, loading, error, retry } = useFetch(`${API}/games?id=${encodeURIComponent(id)}`);
   const stores = useFetch(`${API}/stores`);
   const storeNames = useMemo(() => buildStoreMap(stores.data), [stores.data]);
@@ -24,14 +26,14 @@ export default function Details() {
                 {data.deals.map((d) => (
                   <li key={d.dealID}>
                     <a href={dealLink(d.dealID)} target="_blank" rel="noreferrer">
-                      {formatPrice(d.price)} ({storeNames[d.storeID] || `store #${d.storeID}`})
+                      {formatMoney(d.price)} ({storeNames[d.storeID] || `store #${d.storeID}`})
                     </a>
                   </li>
                 ))}
               </ul>
             </Tabs.Panel>
             <Tabs.Panel id="history">
-              <p>Cheapest recorded price: {formatPrice(data.cheapestPriceEver.price)}</p>
+              <p>Cheapest recorded price: {formatMoney(data.cheapestPriceEver.price)}</p>
             </Tabs.Panel>
           </Tabs>
         </article>

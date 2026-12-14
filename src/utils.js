@@ -1,6 +1,15 @@
 export const API = 'https://www.cheapshark.com/api/1.0';
+export const EXCHANGE_API = 'https://open.er-api.com/v6/latest/USD';
+export const DEFAULT_KZT_RATE = 500;
 export const BUDGETS = [5, 10, 20, 30];
-export const formatPrice = (value) => `$${Number(value).toFixed(2)}`;
+
+export function formatPrice(value, currency = 'USD', kztRate = DEFAULT_KZT_RATE) {
+  const amount = Number(value);
+  if (currency === 'KZT') {
+    return `${Math.round(amount * kztRate).toLocaleString('en-US')} ₸`;
+  }
+  return `$${amount.toFixed(2)}`;
+}
 // CheapShark already returns dealID URL-encoded
 export const dealLink = (dealID) => `https://www.cheapshark.com/redirect?dealID=${dealID}`;
 export const buildStoreMap = (stores) => Object.fromEntries((stores ?? []).map((store) => [store.storeID, store.storeName]));
