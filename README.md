@@ -1,3 +1,4 @@
+<img width="1470" height="837" alt="Screenshot 2026-12-14 at 19 26 16" src="https://github.com/user-attachments/assets/c7549fa9-f13c-473c-a9af-fe8e6f8e7bd1" />
 Game Deals Watchlist
 SPA for PC players: compare discounts, save games to a watchlist, set a target price.
 
@@ -19,7 +20,3 @@ Who did what
 Dias: Made the main webpages(home, deals, watchlist, price alert). 
 Mirkhan: added functions(registration and login, filtration, store names showup, deals alerts, small design changes as well).
 
-Screenshots and live demo
-TODO
-# game-deals
-# game-deals
